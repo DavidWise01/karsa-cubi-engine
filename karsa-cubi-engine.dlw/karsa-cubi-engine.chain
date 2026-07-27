@@ -1,9 +1,9 @@
 ROOT0-DLW-CHAIN-v1
 index : 219
 slug  : karsa-cubi-engine
-seal  : d154f15d83c356410dbbc6f70ee5b347db5775b85a7ec778bea85ae17579b6ed
-prev  : a453f68b9e2043fb1a76c9b67d6141fee0a74f684182cf99da0dde07c3873dd9
-link  : 54b9debeee6f3d88808fe0766098d0b3dd12933c3ea62ff497ac21d1e214823c
-head  : 13f9ace173ef2e60af38912ba329b4afcb5a38b84a0e4495e8d30327f8c99cc2
+seal  : bfda57dc984ec7902c4dcf8a4f567c1dea44d31f43703c936155acc50d5cdef6
+prev  : 6c427ce93b95696d5cba891e42749efb1bcfdb7ed27e712ba9783deab595a9e1
+link  : 90ed46b076119ac67e9be1446c9f5ef3471f5fe03b36a6f682e2c689c53236a5
+head  : c4d41afeaef76470528856d54d86cf480a0e1c2fc8ebc60fbb9eb8e442585f2b
 
 — the tether: link = sha256(index|slug|seal|prev). the chain head commits to the whole corpus.
