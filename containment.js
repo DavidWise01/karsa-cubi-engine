@@ -14,7 +14,7 @@ class CubiContainmentRuntime {
     await this.gate.defineContainment(this.faces);
     await this.gate.witness('anchor',true);
     await this.gate.witness('witness',true);
-    await this.gate.witness('coherence',true);
+    await this.gate.witness('coherence',false);
     await this.gate.armPlasma();
     await this.gate.ignitePlasma();
     return this.gate.snapshot();
