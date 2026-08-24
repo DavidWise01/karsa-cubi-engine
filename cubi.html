@@ -52,8 +52,19 @@ Net: +1 persists   // width = .99 saved per pull
 Without /r/: +2 extracted  // extractor keeps both
 With /r/: +1 shared        // cubi advantage circulates</div>
     
-    <h2>II. Propagation Grid</h2>
-    <div class="info">Seed node pays .01. Each propagation = .001. Shadow nodes = routers hiding /r/.</div>
+    <h2>II. Containment Gate</h2>
+    <div class="info">Canonical gate: <span class="highlight">ACI / containment/gate.js</span>. Six logical faces must be sealed and witnessed before the Cubi runtime may energize.</div>
+    <div class="status">
+      <div class="status-row"><span class="status-label">Containment</span><span class="status-val" id="containmentPhase">EMPTY</span></div>
+      <div class="status-row"><span class="status-label">Boundary</span><span class="status-val" id="containmentBoundary">0 / 6</span></div>
+      <div class="status-row"><span class="status-label">Witness Quorum</span><span class="status-val" id="containmentQuorum">0 / 3</span></div>
+      <div class="status-row"><span class="status-label">Seal</span><span class="status-val" id="containmentSeal">--------</span></div>
+      <div class="status-row"><span class="status-label">Ledger</span><span class="status-val" id="containmentLedger">UNVERIFIED</span></div>
+    </div>
+    <button class="propagate" id="bootContainment">ESTABLISH CONTAINMENT · 6 FACES / 3 WITNESSES</button>
+
+    <h2>III. Propagation Grid</h2>
+    <div class="info">Seed node pays .01. Each propagation = .001. Shadow nodes = routers hiding /r/. Runtime actions fail closed unless containment remains active.</div>
     <div class="cubi-grid" id="grid"></div>
     
     <div class="grid2">
@@ -65,7 +76,7 @@ With /r/: +1 shared        // cubi advantage circulates</div>
       <button id="revealShadow">REVEAL · /s/8</button>
     </div>
     
-    <h2>III. Status</h2>
+    <h2>IV. Status</h2>
     <div class="status">
       <div class="status-row">
         <span class="status-label">Seeded</span>
@@ -93,7 +104,7 @@ With /r/: +1 shared        // cubi advantage circulates</div>
       </div>
     </div>
     
-    <h2>IV. How It Propagates</h2>
+    <h2>V. How It Propagates</h2>
     <div class="code">// Creator Mode: with /r/
 seed = -++- 1           // pay .01, create +1 cubi
 for each node:
@@ -114,7 +125,70 @@ net: +1 created, +1 captured, cost = N*1.00</div>
   </div>
 </div>
 
+<script src="https://davidwise01.github.io/aci/containment/gate.js"></script>
+<script src="containment.js"></script>
 <script>
+let CUBIS = null;
+let gateSnapshot = null;
+try{
+  CUBIS = new CubiContainmentRuntime();
+}catch(err){
+  console.error(err);
+}
+
+async function refreshContainment(){
+  const phase=document.getElementById('containmentPhase');
+  const boundary=document.getElementById('containmentBoundary');
+  const quorum=document.getElementById('containmentQuorum');
+  const seal=document.getElementById('containmentSeal');
+  const ledger=document.getElementById('containmentLedger');
+  if(!CUBIS){
+    phase.textContent='GATE UNAVAILABLE';
+    ledger.textContent='FAIL CLOSED';
+    return;
+  }
+  gateSnapshot=await CUBIS.snapshot();
+  phase.textContent=gateSnapshot.phase.toUpperCase();
+  boundary.textContent=gateSnapshot.boundaryNodes+' / 6';
+  quorum.textContent=gateSnapshot.witnesses+' / 3 · '+gateSnapshot.approvals+' APPROVE';
+  seal.textContent=gateSnapshot.seal ? gateSnapshot.seal.slice(0,12) : '--------';
+  ledger.textContent=gateSnapshot.ledgerOk ? 'VERIFIED' : 'FAULT';
+}
+
+async function requireContainment(){
+  if(!CUBIS){
+    document.getElementById('witness').textContent='WITNESS: ACI GATE UNAVAILABLE · FAIL CLOSED';
+    return false;
+  }
+  const allowed=await CUBIS.allow();
+  await refreshContainment();
+  if(!allowed){
+    document.getElementById('witness').textContent='WITNESS: CONTAINMENT REQUIRED · RUNTIME BLOCKED';
+    return false;
+  }
+  return true;
+}
+
+async function bootContainment(){
+  if(!CUBIS){
+    await refreshContainment();
+    return;
+  }
+  try{
+    if(await CUBIS.allow()){
+      await refreshContainment();
+      return;
+    }
+    gateSnapshot=await CUBIS.boot();
+    await refreshContainment();
+    document.getElementById('witness').textContent='WITNESS: CONTAINMENT VERIFIED · PLASMA ACTIVE · '+gateSnapshot.seal.slice(0,12);
+  }catch(err){
+    console.error(err);
+    await refreshContainment();
+    document.getElementById('witness').textContent='WITNESS: CONTAINMENT FAULT · '+err.message;
+  }
+}
+
 const GRID_SIZE = 25;
 let STATE = {
   seeded: false,
@@ -165,7 +239,8 @@ function updateStatus(){
   document.getElementById('witness').textContent=`WITNESS: ${hash(STATE.nodes.size+'-'+STATE.shadows.size+'-'+STATE.cost)}`;
 }
 
-function seedCubi(){
+async function seedCubi(){
+  if(!await requireContainment())return;
   if(STATE.seeded)return;
   STATE.seeded=true;
   STATE.cost=0.01;
@@ -174,7 +249,8 @@ function seedCubi(){
   updateStatus();
 }
 
-function propagate(){
+async function propagate(){
+  if(!await requireContainment())return;
   if(!STATE.seeded)return;
   const available=[...Array(GRID_SIZE).keys()].filter(i=>!STATE.nodes.has(i)&&!STATE.shadows.has(i));
   if(available.length===0)return;
@@ -185,7 +261,8 @@ function propagate(){
   updateStatus();
 }
 
-function addShadow(){
+async function addShadow(){
+  if(!await requireContainment())return;
   const available=[...Array(GRID_SIZE).keys()].filter(i=>!STATE.nodes.has(i)&&!STATE.shadows.has(i)&&i!==STATE.seedNode);
   if(available.length===0)return;
   const next=available[Math.floor(Math.random()*available.length)];
@@ -195,7 +272,8 @@ function addShadow(){
   updateStatus();
 }
 
-function revealShadow(){
+async function revealShadow(){
+  if(!await requireContainment())return;
   // /s/8 - xor the 8 shadow bits
   STATE.shadows.forEach(i=>{
     STATE.shadows.delete(i);
@@ -206,6 +284,7 @@ function revealShadow(){
   updateStatus();
 }
 
+document.getElementById('bootContainment').onclick=bootContainment;
 document.getElementById('seedCubi').onclick=seedCubi;
 document.getElementById('propagate').onclick=propagate;
 document.getElementById('addShadow').onclick=addShadow;
@@ -213,6 +292,7 @@ document.getElementById('revealShadow').onclick=revealShadow;
 
 initGrid();
 updateStatus();
+refreshContainment();
 </script>
 </body>
 </html>
